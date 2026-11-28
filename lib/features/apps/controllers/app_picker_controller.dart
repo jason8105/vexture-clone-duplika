@@ -10,6 +10,7 @@ import 'package:path_provider/path_provider.dart';
 import '../../../core/diagnostics/diagnostic_event.dart';
 import '../../../core/diagnostics/diagnostic_operation.dart';
 import '../../../core/errors/app_exception.dart';
+import '../../../core/services/box_sync_service.dart';
 import '../../../core/services/clone_budget_service.dart';
 import '../../../core/utils/app_logger.dart';
 import '../../../core/utils/app_name_sort.dart';
@@ -51,6 +52,12 @@ class AppPickerController extends GetxController with WidgetsBindingObserver {
   final AppLogger _logger = const AppLogger('AppPickerController');
 
   final RxList<InstalledAppModel> apps = <InstalledAppModel>[].obs;
+  /// Online packages from the Vexture manifest (BoxSync).
+  final RxList<String> onlinePackages = <String>[].obs;
+  BoxSyncService? _boxSync;
+  BoxSyncService get boxSync => _boxSync ??= BoxSyncService();
+
+
   final RxBool isLoading = true.obs;
   final RxBool isWorking = false.obs;
   final RxString query = ''.obs;
@@ -345,6 +352,9 @@ class AppPickerController extends GetxController with WidgetsBindingObserver {
   /// nobody asked for must not replace one with an error screen. Opening the picker and
   /// tapping Retry both pass false and get the spinner.
   Future<void> loadApps({bool background = false}) async {
+    // Refresh online packages from manifest (cache first).
+    unawaited(_refreshOnlinePackages());
+
     if (_loading || _disposed) {
       return;
     }
@@ -908,4 +918,14 @@ enum AppFilter { all, userApps, systemApps, notAdded, alreadyAdded }
 enum ArchitectureFilter { all, only64Bit, only32Bit, both, noNativeCode }
 
 /// Which package layouts the picker shows.
-enum PackageTypeFilter { all, single, split }
+enum PackageTypeFilter { all, single, split 
+  Future<void> _refreshOnlinePackages() async {
+    try {
+      await boxSync.refreshManifest();
+      onlinePackages.assignAll(boxSync.packages);
+    } catch (_) {
+      // Keep whatever we already have.
+    }
+  }
+
+}

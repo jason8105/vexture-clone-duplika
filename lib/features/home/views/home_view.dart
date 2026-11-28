@@ -22,7 +22,6 @@ import '../../private_space/widgets/private_space_tile.dart';
 import '../../private_space/widgets/unlock_dialog.dart';
 import '../controllers/home_controller.dart';
 import 'clone_permissions_view.dart';
-import '../widgets/add_clone_tile.dart';
 import '../widgets/clone_action_sheet.dart';
 import '../widgets/clone_icon_picker.dart';
 import '../widgets/clone_count_dialog.dart';
@@ -193,7 +192,6 @@ class HomeView extends GetView<HomeController> {
       // badge comfortable room without the tile turning into a card.
       childAspectRatio: 1,
       children: <Widget>[
-        if (!private) AddCloneTile(onTap: _openAddProfile),
         ...profiles.map(
           (VirtualProfileModel profile) => CloneTile(
             profile: profile,
@@ -289,8 +287,8 @@ class HomeView extends GetView<HomeController> {
       child: EmptyState(
         title: l10n.homeEmptyTitle,
         message: l10n.homeEmptyMessage,
-        actionLabel: l10n.homeEmptyAction,
-        onAction: _openAddProfile,
+        actionLabel: null,
+        onAction: null,
       ),
     );
   }

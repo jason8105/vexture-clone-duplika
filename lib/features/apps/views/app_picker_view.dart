@@ -6,6 +6,7 @@ import 'package:get/get.dart';
 
 import '../../../app/theme/app_theme.dart';
 import '../../../core/errors/app_error_text.dart';
+import '../../../core/services/box_sync_service.dart';
 import '../../../core/errors/clone_budget_text.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../data/models/clone_budget.dart';
@@ -16,6 +17,7 @@ import '../../../l10n/l10n_context.dart';
 import '../../../widgets/app_icon.dart';
 import '../../../widgets/empty_state.dart';
 import '../controllers/app_picker_controller.dart';
+import '../../home/widgets/download_progress_dialog.dart';
 import '../widgets/app_facts_text.dart';
 import '../widgets/app_filter_sheet.dart';
 import '../widgets/compatibility_text.dart';
@@ -85,6 +87,7 @@ class AppPickerView extends GetView<AppPickerController> {
     }
 
     final List<AppSection> sections = controller.sections;
+    final List<String> online = controller.onlinePackages.toList();
 
     // Read here, not in the item builder. `Obx` only records the observables
     // touched during its own build, and an item builder runs later, during
@@ -144,6 +147,8 @@ class AppPickerView extends GetView<AppPickerController> {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
+              if (online.isNotEmpty)
+                _onlinePackages(context, online, cloned, cloning),
               _quickPicks(context, picks, cloned, cloning),
               _installedHeading(context, visibleCount),
             ],
@@ -161,6 +166,80 @@ class AppPickerView extends GetView<AppPickerController> {
         );
       },
     );
+  }
+
+
+  Widget _onlinePackages(
+    BuildContext context,
+    List<String> packages,
+    Set<String> cloned,
+    Set<String> cloning,
+  ) {
+    final ThemeData theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Padding(
+          padding: EdgeInsets.only(bottom: 8.h),
+          child: Text(
+            'ONLINE LIBRARIES',
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: theme.colorScheme.primary,
+              fontWeight: FontWeight.bold,
+              letterSpacing: 1.2,
+            ),
+          ),
+        ),
+        ...packages.map((String pkg) {
+          final bool isCloned = cloned.contains(pkg);
+          final bool isCloning = cloning.contains(pkg);
+          return ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: CircleAvatar(
+              backgroundColor: theme.colorScheme.primaryContainer,
+              child: Icon(Icons.cloud_download_outlined,
+                  color: theme.colorScheme.onPrimaryContainer),
+            ),
+            title: Text(pkg, maxLines: 1, overflow: TextOverflow.ellipsis),
+            subtitle: Text(
+              isCloned ? 'Installed' : (isCloning ? 'Installing…' : 'Tap to install'),
+              style: theme.textTheme.bodySmall,
+            ),
+            trailing: isCloned
+                ? Icon(Icons.check_circle, color: theme.colorScheme.primary)
+                : (isCloning
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.download)),
+            onTap: isCloned || isCloning
+                ? null
+                : () => _installOnline(context, pkg),
+          );
+        }),
+        SizedBox(height: 16.h),
+      ],
+    );
+  }
+
+  Future<void> _installOnline(BuildContext context, String packageName) async {
+    // Reuse the existing download dialog, then open the normal clone path.
+    // For now just show a snackbar and let the user pick from installed list
+    // after the payload is staged. Full clone wiring can be added later.
+    final bool ready = await DownloadProgressDialog.run(
+      context: context,
+      sync: controller.boxSync,
+      packageName: packageName,
+      displayName: packageName,
+    );
+    if (!context.mounted) return;
+    if (ready) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Ready: $packageName')),
+      );
+    }
   }
 
   /// How many launchable apps this device has that no clone could be made of.

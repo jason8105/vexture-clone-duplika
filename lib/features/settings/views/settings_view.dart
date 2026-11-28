@@ -42,41 +42,6 @@ class SettingsView extends StatelessWidget {
           padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 28.h),
           children: <Widget>[
             SettingsSection(
-              children: <Widget>[
-                SettingsRow(
-                  icon: Icons.language,
-                  title: l10n.settingsLanguage,
-                  value: controller.language.value?.nativeName ?? l10n.languageSystem,
-                  onTap: () => Get.toNamed<void>(AppRoutes.language),
-                ),
-                SettingsRow(
-                  icon: Icons.contrast_outlined,
-                  title: l10n.settingsAppearance,
-                  value: appearanceLabel(l10n, controller.themeMode.value),
-                  onTap: () => Get.toNamed<void>(AppRoutes.appearance),
-                ),
-              ],
-            ),
-            SizedBox(height: 22.h),
-            SettingsSection(
-              title: l10n.settingsSectionPrivacy,
-              children: <Widget>[
-                SettingsRow(
-                  icon: Icons.lock_outline,
-                  title: l10n.privateSpaceTitle,
-                  subtitle: l10n.settingsPrivateSpaceSubtitle,
-                  value: privateSpace.enabled ? l10n.settingsOn : l10n.settingsOff,
-                  onTap: () => Navigator.of(context).push<void>(
-                    MaterialPageRoute<void>(
-                      builder: (BuildContext context) =>
-                          PrivateSpaceSettingsView(privateSpace: privateSpace),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            SizedBox(height: 22.h),
-            SettingsSection(
               title: l10n.settingsSectionSupport,
               children: <Widget>[
                 SettingsRow(
@@ -84,38 +49,6 @@ class SettingsView extends StatelessWidget {
                   title: l10n.settingsContact,
                   subtitle: l10n.settingsContactSubtitle,
                   onTap: () => Get.toNamed<void>(AppRoutes.contact),
-                ),
-                SettingsRow(
-                  icon: Icons.star_border,
-                  title: l10n.settingsRate,
-                  subtitle: l10n.settingsRateSubtitle(AppConstants.appTitle),
-                  enabled: controller.reviewLinkIsPublished,
-                  value: controller.reviewLinkIsPublished ? null : l10n.settingsNotListedYet,
-                  onTap: controller.openReview,
-                ),
-              ],
-            ),
-            SizedBox(height: 22.h),
-            SettingsSection(
-              title: l10n.settingsSectionLegal,
-              children: <Widget>[
-                SettingsRow(
-                  icon: Icons.shield_outlined,
-                  title: l10n.settingsPrivacyPolicy,
-                  enabled: controller.legalLinksArePublished,
-                  value: controller.legalLinksArePublished
-                      ? null
-                      : l10n.settingsNotPublishedYet,
-                  onTap: controller.openPrivacyPolicy,
-                ),
-                SettingsRow(
-                  icon: Icons.description_outlined,
-                  title: l10n.settingsTermsOfService,
-                  enabled: controller.legalLinksArePublished,
-                  value: controller.legalLinksArePublished
-                      ? null
-                      : l10n.settingsNotPublishedYet,
-                  onTap: controller.openTermsOfService,
                 ),
               ],
             ),
@@ -127,17 +60,6 @@ class SettingsView extends StatelessWidget {
                   icon: Icons.info_outline,
                   title: l10n.settingsVersion,
                   value: controller.versionLabel ?? l10n.commonUnavailable,
-                ),
-                SettingsRow(
-                  icon: Icons.memory_outlined,
-                  title: l10n.settingsArchitecture,
-                  subtitle: l10n.settingsArchitectureSubtitle,
-                  value: _architecture(l10n, controller) ?? l10n.commonUnavailable,
-                ),
-                SettingsRow(
-                  icon: Icons.code,
-                  title: l10n.settingsSupportedAbis,
-                  value: controller.supportedAbisLabel ?? l10n.commonUnavailable,
                 ),
               ],
             ),
