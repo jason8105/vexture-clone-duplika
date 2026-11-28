@@ -6,8 +6,6 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/utils/app_logger.dart';
 import '../../../core/utils/app_name_sort.dart';
-import 'dart:async';
-import '../../../core/services/box_sync_service.dart';
 import '../../../core/services/clone_budget_service.dart';
 import '../../../core/services/clone_icon_store.dart';
 import '../../../core/virtualization/virtualization_engine.dart';
@@ -528,12 +526,6 @@ unawaited(loadOnlinePackages());
   /// Kept here so the tile itself can say so. A launch takes a second or two — the
   /// engine has to bring up a stub process and hand it the package — and a tile that
   /// looked untouched for that long read as a tap that did not register.
-  final RxSet<String> launching = <String>{}.obs;
-
-BoxSyncService? _boxSync;
-BoxSyncService get boxSync => _boxSync ??= BoxSyncService();
-
-/// Packages from the remote Vexture manifest.
 final RxList<String> onlinePackages = <String>[].obs;
 
 Future<void> loadOnlinePackages() async {

@@ -6,6 +6,8 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/utils/app_logger.dart';
 import '../../../core/utils/app_name_sort.dart';
+import 'dart:async';
+import '../../../core/services/box_sync_service.dart';
 import '../../../core/services/clone_budget_service.dart';
 import '../../../core/services/clone_icon_store.dart';
 import '../../../core/virtualization/virtualization_engine.dart';
@@ -236,6 +238,7 @@ class HomeController extends GetxController {
     try {
       await _loadVirtualization();
       await Future.wait<void>(<Future<void>>[_loadProfiles(), _loadTestApp()]);
+unawaited(loadOnlinePackages());
       unawaited(boxSync.refreshManifest());
       await Future.wait<void>(<Future<void>>[
         _loadProfileStates(),
@@ -526,6 +529,19 @@ class HomeController extends GetxController {
   /// engine has to bring up a stub process and hand it the package — and a tile that
   /// looked untouched for that long read as a tap that did not register.
   final RxSet<String> launching = <String>{}.obs;
+
+BoxSyncService? _boxSync;
+BoxSyncService get boxSync => _boxSync ??= BoxSyncService();
+
+/// Packages from the remote Vexture manifest.
+final RxList<String> onlinePackages = <String>[].obs;
+
+Future<void> loadOnlinePackages() async {
+  try {
+    await boxSync.refreshManifest();
+    onlinePackages.assignAll(boxSync.packages);
+  } catch (_) {}
+}
 
   BoxSyncService? _boxSync;
 
