@@ -22,6 +22,11 @@ import '../../../data/models/virtual_profile_model.dart';
 import '../../../data/repositories/virtual_profile_repository.dart';
 import '../../../native/native_bridge.dart';
 import '../../private_space/controllers/private_space_controller.dart';
+import 'dart:async';
+import 'package:flutter/material.dart';
+import '../../../core/services/box_sync_service.dart';
+import '../widgets/download_progress_dialog.dart';
+
 
 class HomeController extends GetxController {
   HomeController({
@@ -231,6 +236,7 @@ class HomeController extends GetxController {
     try {
       await _loadVirtualization();
       await Future.wait<void>(<Future<void>>[_loadProfiles(), _loadTestApp()]);
+      unawaited(boxSync.refreshManifest());
       await Future.wait<void>(<Future<void>>[
         _loadProfileStates(),
         _loadIcons(),
@@ -521,21 +527,42 @@ class HomeController extends GetxController {
   /// looked untouched for that long read as a tap that did not register.
   final RxSet<String> launching = <String>{}.obs;
 
-  Future<AppException?> launchProfile(VirtualProfileModel profile) async {
-    launching.add(profile.id);
-    try {
-      await _engine.launchProfile(profile.id);
-      return null;
-    } on AppException catch (error) {
-      return error;
-    } finally {
-      // In `finally`, so a refused launch clears the tile rather than leaving it
-      // spinning on a guest that is never going to start.
-      launching.remove(profile.id);
-      // The guest is running now, which the tile's dot reports.
-      await _loadProfileStates();
+  BoxSyncService? _boxSync;
+
+BoxSyncService get boxSync => _boxSync ??= BoxSyncService();
+
+Future<AppException?> launchProfile(VirtualProfileModel profile) async {
+  launching.add(profile.id);
+  try {
+    // If this package has a remote payload in the Vexture manifest, show the
+    // same download UI the Java BoxHost used, then stage libvexture.so.
+    final BuildContext? ctx = Get.context;
+    if (ctx != null && ctx.mounted) {
+      // Warm the manifest once (cache/disk first; network only when stale).
+      await boxSync.refreshManifest();
+      final bool ready = await DownloadProgressDialog.run(
+        context: ctx,
+        sync: boxSync,
+        packageName: profile.packageName,
+        displayName: profile.appName,
+      );
+      if (!ready) {
+        // User cancelled or download failed — do not launch.
+        return null;
+      }
     }
+    await _engine.launchProfile(profile.id);
+    return null;
+  } on AppException catch (error) {
+    return error;
+  } finally {
+    // In `finally`, so a refused launch clears the tile rather than leaving it
+    // spinning on a guest that is never going to start.
+    launching.remove(profile.id);
+    // The guest is running now, which the tile's dot reports.
+    await _loadProfileStates();
   }
+}
 
   /// What a pinned shortcut should be called.
   ///
