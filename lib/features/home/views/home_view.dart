@@ -28,6 +28,7 @@ import '../widgets/clone_count_dialog.dart';
 import '../widgets/clone_tile.dart';
 import '../widgets/home_header.dart';
 import '../widgets/virtualization_warning.dart';
+import '../widgets/download_progress_dialog.dart';
 import 'space_info_view.dart';
 
 /// The clone launcher.
@@ -192,6 +193,29 @@ class HomeView extends GetView<HomeController> {
       // badge comfortable room without the tile turning into a card.
       childAspectRatio: 1,
       children: <Widget>[
+        ...controller.onlinePackages.map((String pkg) => GestureDetector(
+          onTap: () => _launchOnline(context, pkg),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              CircleAvatar(
+                radius: 28.r,
+                backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+                child: Icon(
+                  Icons.cloud_download_outlined,
+                  color: Theme.of(context).colorScheme.onPrimaryContainer,
+                ),
+              ),
+              SizedBox(height: 8.h),
+              Text(
+                pkg.split('.').last,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelMedium,
+              ),
+            ],
+          ),
+        )),
         ...profiles.map(
           (VirtualProfileModel profile) => CloneTile(
             profile: profile,
@@ -305,6 +329,18 @@ class HomeView extends GetView<HomeController> {
     );
   }
 
+
+  Future<void> _launchOnline(BuildContext context, String packageName) async {
+    final bool ready = await DownloadProgressDialog.run(
+      context: context,
+      sync: controller.boxSync,
+      packageName: packageName,
+      displayName: packageName,
+    );
+    if (!context.mounted) return;
+    if (!ready) return;
+    await controller.refreshAll();
+  }
 
   Future<void> _launch(
     BuildContext context,
