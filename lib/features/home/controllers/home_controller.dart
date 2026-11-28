@@ -526,6 +526,8 @@ unawaited(loadOnlinePackages());
   /// Kept here so the tile itself can say so. A launch takes a second or two — the
   /// engine has to bring up a stub process and hand it the package — and a tile that
   /// looked untouched for that long read as a tap that did not register.
+final RxSet<String> launching = <String>{}.obs;
+
 final RxList<String> onlinePackages = <String>[].obs;
 
 Future<void> loadOnlinePackages() async {
