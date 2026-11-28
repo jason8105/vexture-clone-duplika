@@ -1,0 +1,44 @@
+89b59836c66f173756a4ae258cf379a957649820
+https://github.com/ALEX5402/NewBlackbox
+
+PATCHED. This bcore.aar is NOT the upstream artefact — it was rebuilt from the source at
+the commit above with the numbered engine patches applied. These include the
+Android 15 AppOps return-type fix, host-platform package visibility, split APK installation
+support, the permission-gated public-media path bridge, the Android 15 UserManager
+application-restrictions method registration, the LocaleManager per-app-locale hook, instance-aware proxy slot allocation, and
+the RoleManager hook. The media bridge exposes existing public media directories to a
+guest only when the host's user-granted android:manage_external_storage app-op is allowed;
+it does not grant or bypass that permission. The package-visibility patch lets a guest's
+by-name PackageManager query for Google Play services, GSF and the Play Store be answered by
+the host PackageManager verbatim, and removes an upstream hardcoded fabricated PackageInfo
+for com.android.vending; it changes no signature, permission, UID or identity.
+
+The LocaleManager patch (0009) adds a proxy Bcore did not have at all, so a guest's
+getApplicationLocales call went to the real LocaleManagerService and was refused --
+"Neither user <host uid> nor current process has READ_APP_SPECIFIC_LOCALES" -- fatally, from
+Chrome's idle handler. It rewrites the package argument to the host package, which the Binder
+calling UID genuinely owns, exactly as patch 0006 does; userId is untouched and no identity is
+spoofed.
+
+The UserManager patch (0006) registers the existing application-restrictions hook under the
+Binder method name API 35 actually invokes, getApplicationRestrictionsForUser, in addition to
+the short getApplicationRestrictions it was registered under before. The hook body is
+unchanged; only the registration was wrong, so on API 35 the call was never intercepted and
+the platform refused a guest asking for its own restrictions. It rewrites the package
+argument to the host package -- which the Binder calling UID genuinely owns -- and leaves
+userId untouched, so no other Android user is addressed and no identity is spoofed.
+
+To reproduce: clone the repo at that commit,
+apply every patch, lower Bcore's compileOptions from JavaVersion.VERSION_21
+to VERSION_17 (local JDK is 17), and run `./gradlew :Bcore:assembleRelease` (NDK
+29.0.13846066).
+
+The patches, their README and the build scripts are no longer in the working tree: the
+engine patching infrastructure was decommissioned in commit d7c11c4. They are still in
+git history and can be read or extracted from its parent, e.g.
+
+    git show d7c11c4^:engine-patches/README.md
+    git checkout d7c11c4^ -- engine-patches/
+
+This artefact predates that removal (it was last rebuilt in commit 7100cbd), so it IS the
+patched build described above -- the patches were removed, not reverted.

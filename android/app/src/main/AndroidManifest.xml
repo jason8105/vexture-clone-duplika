@@ -1,0 +1,396 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application
+        android:label="Duplika"
+        android:name=".DuplikaApplication"
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        tools:replace="android:allowBackup">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:taskAffinity=""
+            android:theme="@style/LaunchTheme"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:hardwareAccelerated="true"
+            android:windowSoftInputMode="adjustResize">
+            <!-- Specifies an Android theme to apply to this Activity as soon as
+                 the Android process has started. This theme is visible to the user
+                 while the Flutter UI initializes. After that, this theme continues
+                 to determine the Window background behind the Flutter UI. -->
+            <meta-data
+              android:name="io.flutter.embedding.android.NormalTheme"
+              android:resource="@style/NormalTheme"
+              />
+        </activity>
+
+        <!-- The normal launcher entry is a *real* activity, not an `activity-alias`.
+             Flutter's tooling — and `aapt dump badging` — only recognise a real `<activity>`
+             carrying the MAIN/LAUNCHER filter. With the launcher declared only as aliases,
+             `flutter run` failed with "package identifier or launch activity not found" and
+             the built APK reported no launchable activity. It subclasses `MainActivity`, so
+             it is the same Flutter host, and `AppDisguise` still toggles it against the
+             calculator entry. -->
+        <activity
+            android:name=".LauncherDuplika"
+            android:exported="true"
+            android:enabled="true"
+            android:launchMode="singleTop"
+            android:taskAffinity=""
+            android:label="Duplika"
+            android:icon="@mipmap/ic_launcher"
+            android:theme="@style/LaunchTheme"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:hardwareAccelerated="true"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data
+              android:name="io.flutter.embedding.android.NormalTheme"
+              android:resource="@style/NormalTheme"
+              />
+        </activity>
+
+        <!-- The calculator disguise stays an alias, but targets `MainActivity` — which is
+             never disabled — so enabling it does not depend on `LauncherDuplika`'s state.
+             `AppDisguise` enables exactly one of the two entries at all times; disabling
+             both would strand the app with no way in. -->
+        <activity-alias
+            android:name=".LauncherCalculator"
+            android:targetActivity=".MainActivity"
+            android:exported="true"
+            android:enabled="false"
+            android:label="Calculator"
+            android:icon="@drawable/ic_calculator">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <!-- Target of per-clone home-screen shortcuts. Exported because the system
+             launches it on the launcher's behalf; it carries no UI and only acts on a
+             profile id that already exists. -->
+        <activity
+            android:name=".CloneLauncherActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
+
+        <!-- Keeps the host process alive while a clone the user opened is running. On
+             aggressive OEM builds (measured: OnePlus) the host is killed the moment it stops
+             being the foreground activity — i.e. when the clone takes the foreground — which
+             cold-starts Duplika when the user returns. The service starts with a clone and
+             stops itself once none are running, so it adds no persistence of its own. -->
+        <service
+            android:name=".native.CloneKeepAliveService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="container_host_keepalive" />
+        </service>
+
+        <!-- Declared in the engine's own server process so that binding it raises that
+             process out of the cached state; see EngineServerAnchor for what goes wrong
+             when the freezer reaches it. The process name is the engine's own string
+             resource rather than a literal ":black", so the two cannot drift apart. -->
+        <service
+            android:name=".native.EngineServerAnchor"
+            android:exported="false"
+            android:process="@string/black_box_service_name" />
+
+        <!-- Hands exported diagnostics reports to the Android share sheet.
+
+             Not exported, no permission required, and scoped by res/xml/diagnostics_paths.xml
+             to the one cache subdirectory the exporter writes into. Each share grants a
+             temporary read URI to the chosen app only; nothing is copied into shared
+             storage and no storage permission is involved. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="co.tdevs.duplika.diagnostics.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/diagnostics_paths" />
+        </provider>
+
+        <!-- Hands a cloned app's APK to the Android share sheet.
+
+             Its own authority and its own paths file, kept separate from the diagnostics
+             provider so each stays scoped to one directory. Not exported; each share
+             grants a temporary read URI to the chosen app only. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="co.tdevs.duplika.share.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/shared_apk_paths" />
+        </provider>
+
+        <!-- Don't delete the meta-data below.
+             This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
+        <meta-data
+            android:name="flutterEmbedding"
+            android:value="2" />
+    </application>
+    <!-- Required to query activities that can process text, see:
+         https://developer.android.com/training/package-visibility and
+         https://developer.android.com/reference/android/content/Intent#ACTION_PROCESS_TEXT.
+
+         In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
+    <!-- Phase 3 lets the user clone any launchable app, so the app picker has to be able
+         to enumerate them. QUERY_ALL_PACKAGES is the only way to do that on Android 11+.
+
+         This is a Play-policy-sensitive permission: a dual-app/cloning product is one of
+         Google's permitted use cases, but it must be declared and justified at review.
+         Duplika uses it ONLY to list launchable apps for the picker; it never
+         inspects another app's private data. -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"
+        tools:ignore="QueryAllPackagesPermission" />
+
+    <!-- Guests run inside the host process group, so when Android dozes Duplika it dozes
+         every clone with it: background sync and notifications stop for apps the user
+         believes are running. This permission enables the one-tap system dialog that asks
+         the user to exempt Duplika.
+
+         Play-policy-sensitive, like QUERY_ALL_PACKAGES above, and treated the same way:
+         declared, never requested silently, and refusable. Android shows its own dialog,
+         a denial is respected and never re-asked automatically, and the app is fully
+         usable without it. BatteryOptimization falls back to the ordinary battery
+         settings screen when the dialog is unavailable. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"
+        tools:ignore="BatteryLife" />
+
+    <!-- Required by the Private space lock. Normal permission, granted at install with no
+         runtime dialog, and requests no user data: Android exposes only a yes/no result
+         through BiometricPrompt, never the fingerprint or face itself. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+
+    <!-- Foreground service used only while a clone the user opened is running; see
+         CloneKeepAliveService and the <service> entry below. The notification is the
+         service's required user-visible part and disappears with the last clone. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- Held for the clones, not for Duplika: a clone's credential request reaches the
+         system under this app's uid, so the check is made against this manifest. An app
+         that names which credential providers it will accept — Instagram's sign-in does —
+         is refused without it, and the refusal is fatal to the clone:
+
+             SecurityException: uid 10297 does not have
+             android.permission.CREDENTIAL_MANAGER_SET_ALLOWED_PROVIDERS
+
+         Instagram kills its own process on that exception, which takes the pending
+         credential session down with it, so "I already have a profile" landed the user
+         back on the welcome screen instead of the password sheet.
+
+         Normal permission: granted at install, no runtime dialog, and it grants no access
+         to any credential. It only lets the caller restrict which providers may answer —
+         the sheet and the choice stay with the user. -->
+    <uses-permission android:name="android.permission.CREDENTIAL_MANAGER_SET_ALLOWED_PROVIDERS" />
+
+    <!-- ==========================================================================
+         Permissions removed from the virtualization engine's merged manifest.
+
+         Bcore declares ~250 distinct permissions so that guest apps can request
+         almost anything. Carried wholesale that is unreviewable: a shipping
+         competitor (com.multiapp.morespace.app) declares 104.
+
+         Removed here, and only here:
+           - SIGNATURE-level permissions, which a normally-installed app can never
+             be granted, so declaring them achieves nothing but noise.
+           - Permissions not defined on any current Android/GMS build, i.e. OEM- and
+             launcher-specific ones (Samsung, Huawei, Oppo, HTC, Sony, badge providers).
+
+         Deliberately NOT removed:
+            - Every dangerous permission. Guests run under the host's identity, so a
+              clone can only use a dangerous permission the host declares and holds.
+              Removing one would silently and permanently deny that capability to every
+              clone.
+           - Every normal permission.
+           - Anything the shipping competitor still declares.
+
+         Known trade-off: launcher unread-count badges from guest apps may stop
+         working on OEM launchers that gate them behind their own permission.
+         ========================================================================== -->
+    <uses-permission android:name="android.hardware.usb.host" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_CACHE_FILESYSTEM" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCOUNT_MANAGER" tools:node="remove" />
+    <uses-permission android:name="android.permission.BATTERY_STATS" tools:node="remove" />
+    <uses-permission android:name="android.permission.BIND_APPWIDGET" tools:node="remove" />
+    <uses-permission android:name="android.permission.BIND_DIRECTORY_SEARCH" tools:node="remove" />
+    <uses-permission android:name="android.permission.BIND_VPN_SERVICE" tools:node="remove" />
+    <uses-permission android:name="android.permission.BROADCAST_SMS" tools:node="remove" />
+    <uses-permission android:name="android.permission.BROADCAST_WAP_PUSH" tools:node="remove" />
+    <uses-permission android:name="android.permission.CHANGE_CONFIGURATION" tools:node="remove" />
+    <uses-permission android:name="android.permission.CLEAR_APP_CACHE" tools:node="remove" />
+    <uses-permission android:name="android.permission.CLEAR_APP_USER_DATA" tools:node="remove" />
+    <uses-permission android:name="android.permission.DELETE_PACKAGES" tools:node="remove" />
+    <uses-permission android:name="android.permission.DEVICE_POWER" tools:node="remove" />
+    <uses-permission android:name="android.permission.GET_INTENT_SENDER_INTENT" tools:node="remove" />
+    <uses-permission android:name="android.permission.HARDWARE_TEST" tools:node="remove" />
+    <uses-permission android:name="android.permission.INSTALL_PACKAGES" tools:node="remove" />
+    <uses-permission android:name="android.permission.INTERACT_ACROSS_USERS" tools:node="remove" />
+    <uses-permission android:name="android.permission.INTERACT_ACROSS_USERS_FULL" tools:node="remove" />
+    <!--
+      MANAGE_EXTERNAL_STORAGE is deliberately NOT removed. Guests run under the host's
+      identity, so a cloned media or file app can only reach shared storage if Duplika
+      itself holds this. Stripping it made the engine refuse with
+      "All files access not granted for launching: <package>", and a cloned VLC then sat on
+      "Loading..." forever with no way for the user to fix it: the permission was not even
+      declared, so it could not be granted from Settings.
+
+      It stays opt-in: this only declares it. Android grants it solely through the
+      "All files access" screen in Settings, never silently, and clones that do not need it
+      are unaffected.
+
+      Note for release: Play requires a declared justification for this permission, and
+      one still has to be written. The argument is the paragraph above — a cloned file or
+      media app reaches shared storage only through the host's grant, so without this a
+      whole category of app cannot be cloned at all — and the fallback, if it is refused,
+      is to drop the declaration and let AppCompatibilityAnalyzer's STORAGE_UNAVAILABLE
+      finding refuse those apps up front instead of failing them at launch.
+    -->
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.MOUNT_UNMOUNT_FILESYSTEMS" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_APP_BADGE" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_APP_SPECIFIC_EXTERNAL_STORAGE" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_DEVICE_CONFIG" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_LOGS" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO_USER_SELECTED" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_MEDIA_AURAL" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_MEDIA_AURAL_USER_SELECTED" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES_USER_SELECTED" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO_USER_SELECTED" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_PRECISE_PHONE_STATE" tools:node="remove" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" tools:node="remove" />
+    <uses-permission android:name="android.permission.SEND_RESPOND_VIA_MESSAGE" tools:node="remove" />
+    <uses-permission android:name="android.permission.SET_TIME" tools:node="remove" />
+    <uses-permission android:name="android.permission.SET_TIME_ZONE" tools:node="remove" />
+    <uses-permission android:name="android.permission.UPDATE_APP_OPS_STATS" tools:node="remove" />
+    <uses-permission android:name="android.permission.WRITE_APP_SPECIFIC_EXTERNAL_STORAGE" tools:node="remove" />
+    <uses-permission android:name="android.permission.WRITE_MEDIA_STORAGE" tools:node="remove" />
+    <uses-permission android:name="android.permission.WRITE_SETTINGS" tools:node="remove" />
+    <uses-permission android:name="android.provider.Telephony.SMS_RECEIVED" tools:node="remove" />
+    <uses-permission android:name="cn.nubia.launcher.permission.READ_SETTINGS" tools:node="remove" />
+    <uses-permission android:name="com.actionlauncher.playstore.permission.READ_SETTINGS" tools:node="remove" />
+    <uses-permission android:name="com.anddoes.launcher.permission.READ_SETTINGS" tools:node="remove" />
+    <uses-permission android:name="com.anddoes.launcher.permission.UPDATE_COUNT" tools:node="remove" />
+    <uses-permission android:name="com.android.launcher.permission.READ_SETTINGS" tools:node="remove" />
+    <uses-permission android:name="com.android.launcher.permission.WRITE_SETTINGS" tools:node="remove" />
+    <uses-permission android:name="com.android.launcher2.permission.READ_SETTINGS" tools:node="remove" />
+    <uses-permission android:name="com.android.launcher3.permission.READ_SETTINGS" tools:node="remove" />
+    <uses-permission android:name="com.android.voicemail.permission.READ_WRITE_ALL_VOICEMAIL" tools:node="remove" />
+    <uses-permission android:name="com.apusapps.launcher.permission.READ_SETTINGS" tools:node="remove" />
+    <uses-permission android:name="com.bbk.launcher2.permission.READ_SETTINGS" tools:node="remove" />
+    <uses-permission android:name="co.tdevs.duplika.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.ACCESS_BACKGROUND_LOCATION" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.ACCESS_COARSE_LOCATION" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.ACCESS_FINE_LOCATION" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.ACCESS_MEDIA_LOCATION" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.ACCESS_WIFI_STATE" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.BLUETOOTH_ADVERTISE" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.BLUETOOTH_CONNECT" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.BLUETOOTH_SCAN" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.BODY_SENSORS" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.BODY_SENSORS_BACKGROUND" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.CAMERA" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.CHANGE_NETWORK_STATE" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.CHANGE_WIFI_STATE" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.FOREGROUND_SERVICE" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.FOREGROUND_SERVICE_CAMERA" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.FOREGROUND_SERVICE_DATA_SYNC" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.FOREGROUND_SERVICE_HEALTH" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.FOREGROUND_SERVICE_LOCATION" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.FOREGROUND_SERVICE_MICROPHONE" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.FOREGROUND_SERVICE_PHONE_CALL" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.FOREGROUND_SERVICE_SPECIAL_USE" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.INTERNET" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.MANAGE_EXTERNAL_STORAGE" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.NEARBY_WIFI_DEVICES" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.POST_NOTIFICATIONS" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.READ_APP_SPECIFIC_EXTERNAL_STORAGE" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.READ_CALENDAR" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.READ_CALL_LOG" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.READ_CONTACTS" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.READ_DEVICE_CONFIG" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.READ_EXTERNAL_STORAGE" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.READ_MEDIA_AUDIO" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.READ_MEDIA_IMAGES" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.READ_MEDIA_VIDEO" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.READ_PHONE_NUMBERS" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.READ_PHONE_STATE" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.READ_PRECISE_PHONE_STATE" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.RECORD_AUDIO" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.VIBRATE" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.WAKE_LOCK" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.WRITE_APP_SPECIFIC_EXTERNAL_STORAGE" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.WRITE_CALENDAR" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.WRITE_CALL_LOG" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.WRITE_CONTACTS" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove" />
+    <uses-permission android:name="com.google.android.launcher.permission.READ_SETTINGS" tools:node="remove" />
+    <uses-permission android:name="com.google.android.providers.talk.permission.READ_ONLY" tools:node="remove" />
+    <uses-permission android:name="com.google.android.providers.talk.permission.WRITE_ONLY" tools:node="remove" />
+    <uses-permission android:name="com.htc.launcher.permission.READ_SETTINGS" tools:node="remove" />
+    <uses-permission android:name="com.htc.launcher.permission.UPDATE_SHORTCUT" tools:node="remove" />
+    <uses-permission android:name="com.huawei.android.launcher.permission.CHANGE_BADGE" tools:node="remove" />
+    <uses-permission android:name="com.huawei.android.launcher.permission.READ_SETTINGS" tools:node="remove" />
+    <uses-permission android:name="com.huawei.android.launcher.permission.WRITE_SETTINGS" tools:node="remove" />
+    <uses-permission android:name="com.huawei.authentication.HW_ACCESS_AUTH_SERVICE" tools:node="remove" />
+    <uses-permission android:name="com.lenovo.launcher.permission.READ_SETTINGS" tools:node="remove" />
+    <uses-permission android:name="com.majeur.launcher.permission.UPDATE_BADGE" tools:node="remove" />
+    <uses-permission android:name="com.mx.launcher.permission.READ_SETTINGS" tools:node="remove" />
+    <uses-permission android:name="com.oppo.launcher.permission.READ_SETTINGS" tools:node="remove" />
+    <uses-permission android:name="com.oppo.launcher.permission.WRITE_SETTINGS" tools:node="remove" />
+    <uses-permission android:name="com.s.launcher.permission.READ_SETTINGS" tools:node="remove" />
+    <uses-permission android:name="com.samsung.android.providers.context.permission.READ_RECORD_AUDIO" tools:node="remove" />
+    <uses-permission android:name="com.samsung.android.providers.context.permission.WRITE_RECORD_AUDIO" tools:node="remove" />
+    <uses-permission android:name="com.samsung.android.providers.context.permission.WRITE_USE_APP_FEATURE_SURVEY" tools:node="remove" />
+    <uses-permission android:name="com.samsung.android.scloud.backup.lib.read" tools:node="remove" />
+    <uses-permission android:name="com.samsung.android.scloud.backup.lib.write" tools:node="remove" />
+    <uses-permission android:name="com.samsung.svoice.sync.ACCESS_SERVICE" tools:node="remove" />
+    <uses-permission android:name="com.samsung.svoice.sync.READ_DATABASE" tools:node="remove" />
+    <uses-permission android:name="com.samsung.svoice.sync.WRITE_DATABASE" tools:node="remove" />
+    <uses-permission android:name="com.sec.android.app.voicenote.Controller" tools:node="remove" />
+    <uses-permission android:name="com.sec.android.permission.LAUNCH_PERSONAL_PAGE_SERVICE" tools:node="remove" />
+    <uses-permission android:name="com.sec.android.permission.VOIP_INTERFACE" tools:node="remove" />
+    <uses-permission android:name="com.sec.android.provider.badge.permission.READ" tools:node="remove" />
+    <uses-permission android:name="com.sec.android.provider.badge.permission.WRITE" tools:node="remove" />
+    <uses-permission android:name="com.sec.android.settings.permission.SOFT_RESET" tools:node="remove" />
+    <uses-permission android:name="com.sonyericsson.home.permission.BROADCAST_BADGE" tools:node="remove" />
+    <uses-permission android:name="com.sonymobile.home.permission.PROVIDER_INSERT_BADGE" tools:node="remove" />
+    <uses-permission android:name="com.teslacoilsw.launcher.permission.READ_SETTINGS" tools:node="remove" />
+    <uses-permission android:name="com.tsf.shell.permission.READ_SETTINGS" tools:node="remove" />
+    <uses-permission android:name="me.everything.badger.permission.BADGE_COUNT_READ" tools:node="remove" />
+    <uses-permission android:name="me.everything.badger.permission.BADGE_COUNT_WRITE" tools:node="remove" />
+    <uses-permission android:name="sec.android.permission.READ_MSG_PREF" tools:node="remove" />
+
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.PROCESS_TEXT"/>
+            <data android:mimeType="text/plain"/>
+        </intent>
+    </queries>
+</manifest>
