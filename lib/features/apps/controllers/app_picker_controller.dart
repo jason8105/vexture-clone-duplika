@@ -115,6 +115,15 @@ class AppPickerController extends GetxController with WidgetsBindingObserver {
     'com.viber.voip',
     'com.discord',
   ];
+  
+    Future<void> _refreshOnlinePackages() async {
+    try {
+      await boxSync.refreshManifest();
+      onlinePackages.assignAll(boxSync.packages);
+    } catch (_) {
+      // Keep whatever we already have.
+    }
+  }
 
   /// The quick picks that are actually on this device, in the order above.
   List<InstalledAppModel> get quickPicks {
@@ -897,14 +906,7 @@ class AppPickerController extends GetxController with WidgetsBindingObserver {
   }
 }
 
-  Future<void> _refreshOnlinePackages() async {
-    try {
-      await boxSync.refreshManifest();
-      onlinePackages.assignAll(boxSync.packages);
-    } catch (_) {
-      // Keep whatever we already have.
-    }
-  }
+
 
 /// One alphabetical group in the picker.
 @immutable
