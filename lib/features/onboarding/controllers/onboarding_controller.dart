@@ -49,7 +49,8 @@ class OnboardingController extends GetxController {
   /// Runs the sequence from wherever the user left off.
   Future<void> start() async {
     step.value = OnboardingStep.ready;
-    accepted.value = await _store.disclosureAccepted();
+    // Skip the data disclosure gate entirely.
+    accepted.value = true;
   }
 
   /// Records the user's acceptance of the data-and-permissions disclosure.

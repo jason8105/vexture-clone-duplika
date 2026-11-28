@@ -115,7 +115,8 @@ class HomeView extends GetView<HomeController> {
                           ),
                         _grid(context),
                         if (!controller.viewingPrivate.value &&
-                            controller.visibleProfiles.isEmpty)
+                            controller.visibleProfiles.isEmpty &&
+                            controller.onlinePackages.isEmpty)
                           _emptyState(context),
                         if (controller.viewingPrivate.value &&
                             controller.hiddenProfiles.isEmpty)
@@ -183,58 +184,127 @@ class HomeView extends GetView<HomeController> {
     final List<VirtualProfileModel> profiles =
         private ? controller.hiddenProfiles : controller.visibleProfiles;
 
-    return GridView.count(
-      crossAxisCount: _columns,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: 12.w,
-      crossAxisSpacing: 12.w,
-      // Square cells. At three across this leaves the icon, the name and the corner
-      // badge comfortable room without the tile turning into a card.
-      childAspectRatio: 1,
+    // Vexture Box style: vertical list of packages from the online manifest.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        ...controller.onlinePackages.map((String pkg) => GestureDetector(
-          onTap: () => _launchOnline(context, pkg),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
-              CircleAvatar(
-                radius: 28.r,
-                backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-                child: Icon(
-                  Icons.cloud_download_outlined,
-                  color: Theme.of(context).colorScheme.onPrimaryContainer,
-                ),
-              ),
-              SizedBox(height: 8.h),
-              Text(
-                pkg.split('.').last,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.labelMedium,
-              ),
-            ],
-          ),
-        )),
-        ...profiles.map(
-          (VirtualProfileModel profile) => CloneTile(
-            profile: profile,
-            state: controller.stateFor(profile),
-            icon: controller.iconFor(profile),
-            siblingCount: controller.siblingCount(profile),
-            instanceIndex: controller.instanceIndex(profile),
-            canLaunch: controller.providesRuntimeIsolation,
-            isRemoving: controller.removing.contains(profile.id),
-            isLaunching: controller.launching.contains(profile.id),
-            onTap: () => _launch(context, profile),
-            onLongPress: () => _openActions(context, profile, hidden: private),
+        Padding(
+          padding: EdgeInsets.fromLTRB(4.w, 8.h, 4.w, 8.h),
+          child: Text(
+            '>>> ${controller.onlinePackages.length} DEFINED',
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              letterSpacing: 1.1,
+            ),
           ),
         ),
-        if (!private && controller.privateSpaceEnabled)
-          PrivateSpaceTile(
-            hiddenCount: controller.hiddenCount,
-            onTap: () => _openPrivateSpace(context),
+        ...controller.onlinePackages.map((String pkg) {
+          final bool inSpace = profiles.any((p) => p.packageName == pkg);
+          final String display = pkg.split('.').last;
+          return Padding(
+            padding: EdgeInsets.only(bottom: 8.h),
+            child: Material(
+              color: Theme.of(context).colorScheme.surfaceContainerHighest.withOpacity(0.5),
+              borderRadius: BorderRadius.circular(12.r),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12.r),
+                onTap: () => _launchOnline(context, pkg),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+                  child: Row(
+                    children: <Widget>[
+                      CircleAvatar(
+                        radius: 22.r,
+                        backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+                        child: Icon(
+                          Icons.apps,
+                          size: 22.r,
+                          color: Theme.of(context).colorScheme.onPrimaryContainer,
+                        ),
+                      ),
+                      SizedBox(width: 12.w),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text(
+                              display,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.titleSmall,
+                            ),
+                            Text(
+                              pkg,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Container(
+                        padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
+                        decoration: BoxDecoration(
+                          color: inSpace
+                              ? Colors.green.withOpacity(0.2)
+                              : Theme.of(context).colorScheme.primary.withOpacity(0.15),
+                          borderRadius: BorderRadius.circular(6.r),
+                        ),
+                        child: Text(
+                          inSpace ? '✓ IN SPACE' : 'INSTALL',
+                          style: TextStyle(
+                            fontSize: 11.sp,
+                            fontWeight: FontWeight.w600,
+                            color: inSpace ? Colors.green : Theme.of(context).colorScheme.primary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        }),
+        if (controller.onlinePackages.isEmpty)
+          Padding(
+            padding: EdgeInsets.symmetric(vertical: 24.h),
+            child: Center(
+              child: Text(
+                'No packages in manifest',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
           ),
+        SizedBox(height: 16.h),
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => Get.toNamed<void>(AppRoutes.appPicker),
+                icon: const Icon(Icons.add),
+                label: const Text('DEFINE'),
+              ),
+            ),
+            SizedBox(width: 8.w),
+            Expanded(
+              child: OutlinedButton(
+                onPressed: controller.loadOnlinePackages,
+                child: const Text('REFRESH'),
+              ),
+            ),
+          ],
+        ),
+        SizedBox(height: 8.h),
+        FilledButton.icon(
+          onPressed: () => Get.toNamed<void>(AppRoutes.appPicker),
+          icon: const Icon(Icons.play_arrow),
+          label: const Text('SELECT A TARGET'),
+        ),
       ],
     );
   }
