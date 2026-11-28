@@ -26,6 +26,17 @@ class DuplikaApplication : Application() {
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
 
+        // Load the Vexture native library as early as possible.
+        try {
+            System.loadLibrary("Vexture")
+        } catch (t: Throwable) {
+            DiagnosticLogger.info(
+                DiagSource.ANDROID,
+                DiagCategory.APP_LIFECYCLE,
+                "System.loadLibrary(\"Vexture\") failed: ${t.message}",
+            )
+        }
+
         // First, and before the engine: attaching Bcore rewrites this process's data
         // directory for guest apps, so the log directory has to be resolved against the
         // host's real filesDir while it is still the real one. Doing it first is also
