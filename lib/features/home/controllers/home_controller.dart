@@ -540,6 +540,7 @@ Future<AppException?> launchProfile(VirtualProfileModel profile) async {
     if (ctx != null && ctx.mounted) {
       // Warm the manifest once (cache/disk first; network only when stale).
       await boxSync.refreshManifest();
+      if (!ctx.mounted) return null;
       final bool ready = await DownloadProgressDialog.run(
         context: ctx,
         sync: boxSync,

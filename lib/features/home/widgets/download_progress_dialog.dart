@@ -45,7 +45,7 @@ class DownloadProgressDialog {
             contentPadding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 12.h),
             content: AnimatedBuilder(
               animation: ctrl,
-              builder: (_, __) {
+              builder: (context, child) {
                 return Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
