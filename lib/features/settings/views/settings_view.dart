@@ -5,7 +5,6 @@ import 'package:get/get.dart';
 import '../../../app/routes/app_routes.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../core/constants/app_constants.dart';
-import '../../private_space/controllers/private_space_controller.dart';
 import '../controllers/settings_controller.dart';
 import '../../../l10n/l10n_context.dart';
 import '../widgets/settings_row.dart';
