@@ -897,6 +897,15 @@ class AppPickerController extends GetxController with WidgetsBindingObserver {
   }
 }
 
+  Future<void> _refreshOnlinePackages() async {
+    try {
+      await boxSync.refreshManifest();
+      onlinePackages.assignAll(boxSync.packages);
+    } catch (_) {
+      // Keep whatever we already have.
+    }
+  }
+
 /// One alphabetical group in the picker.
 @immutable
 class AppSection {
@@ -918,14 +927,4 @@ enum AppFilter { all, userApps, systemApps, notAdded, alreadyAdded }
 enum ArchitectureFilter { all, only64Bit, only32Bit, both, noNativeCode }
 
 /// Which package layouts the picker shows.
-enum PackageTypeFilter { all, single, split 
-  Future<void> _refreshOnlinePackages() async {
-    try {
-      await boxSync.refreshManifest();
-      onlinePackages.assignAll(boxSync.packages);
-    } catch (_) {
-      // Keep whatever we already have.
-    }
-  }
-
-}
+enum PackageTypeFilter { all, single, split }

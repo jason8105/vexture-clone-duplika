@@ -6,10 +6,8 @@ import '../../../app/routes/app_routes.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../private_space/controllers/private_space_controller.dart';
-import '../../private_space/views/private_space_settings_view.dart';
 import '../controllers/settings_controller.dart';
 import '../../../l10n/l10n_context.dart';
-import '../widgets/appearance_labels.dart';
 import '../widgets/settings_row.dart';
 import '../widgets/settings_status.dart';
 import '../widgets/settings_section.dart';
@@ -29,8 +27,6 @@ class SettingsView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final SettingsController controller = Get.find<SettingsController>();
-    final PrivateSpaceController privateSpace =
-        Get.find<PrivateSpaceController>();
     final AppLocalizations l10n = context.l10n;
 
     return Scaffold(
@@ -68,18 +64,6 @@ class SettingsView extends StatelessWidget {
           ],
         );
       }),
-    );
-  }
-
-  /// `64-bit · arm64-v8a`, said in the user's language.
-  String? _architecture(AppLocalizations l10n, SettingsController controller) {
-    final ({String abi, bool is64Bit})? architecture = controller.architecture;
-    if (architecture == null) {
-      return null;
-    }
-    return l10n.settingsArchitectureValue(
-      architecture.is64Bit ? l10n.settingsBits64 : l10n.settingsBits32,
-      architecture.abi,
     );
   }
 

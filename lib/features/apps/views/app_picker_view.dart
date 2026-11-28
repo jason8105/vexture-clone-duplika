@@ -6,7 +6,6 @@ import 'package:get/get.dart';
 
 import '../../../app/theme/app_theme.dart';
 import '../../../core/errors/app_error_text.dart';
-import '../../../core/services/box_sync_service.dart';
 import '../../../core/errors/clone_budget_text.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../data/models/clone_budget.dart';

@@ -305,13 +305,6 @@ class HomeView extends GetView<HomeController> {
     );
   }
 
-  Future<void> _openAddProfile() async {
-    await Get.toNamed<Object?>(AppRoutes.appPicker);
-    // Refreshed unconditionally rather than on the picker's return value: the system
-    // back button pops with no result, and a clone the engine has already installed was
-    // then invisible until the app was restarted.
-    await controller.refreshAll();
-  }
 
   Future<void> _launch(
     BuildContext context,
